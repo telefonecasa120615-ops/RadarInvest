@@ -1,0 +1,243 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: stocks
+    description: Stock price operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /stocks/news:
+    get:
+      operationId: getStockNews
+      tags: [stocks]
+      summary: Get latest news for a stock
+      description: Returns the latest news articles related to a Brazilian stock or FII ticker
+      parameters:
+        - name: ticker
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The ticker symbol (e.g. MXRF11, BOVA11)
+      responses:
+        "200":
+          description: News articles
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockNewsResponse"
+        "404":
+          description: Ticker not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /stocks/history:
+    get:
+      operationId: getStockHistory
+      tags: [stocks]
+      summary: Get stock price history
+      description: Returns historical daily closing prices for a Brazilian stock or FII ticker
+      parameters:
+        - name: ticker
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The ticker symbol (e.g. MXRF11, BOVA11)
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [1mo, 3mo, 6mo, 1y]
+            default: 3mo
+          description: Time range for historical data
+      responses:
+        "200":
+          description: Historical price data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockHistory"
+        "404":
+          description: Ticker not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /stocks/price:
+    get:
+      operationId: getStockPrice
+      tags: [stocks]
+      summary: Get stock price
+      description: Returns the current price of a Brazilian stock or FII ticker
+      parameters:
+        - name: ticker
+          in: query
+          required: true
+          schema:
+            type: string
+          description: The ticker symbol (e.g. MXRF11, BOVA11)
+      responses:
+        "200":
+          description: Stock price data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StockPrice"
+        "404":
+          description: Ticker not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    StockPrice:
+      type: object
+      properties:
+        ticker:
+          type: string
+          description: The ticker symbol
+        name:
+          type: string
+          description: Full company name
+        price:
+          type: number
+          description: Current price in BRL
+        change:
+          type: number
+          description: Price change today
+        changePercent:
+          type: number
+          description: Price change percentage today
+        currency:
+          type: string
+          description: Currency code
+        marketState:
+          type: string
+          description: Market state (REGULAR, PRE, POST, CLOSED)
+      required:
+        - ticker
+        - name
+        - price
+        - change
+        - changePercent
+        - currency
+        - marketState
+    NewsArticle:
+      type: object
+      properties:
+        title:
+          type: string
+        source:
+          type: string
+        url:
+          type: string
+        publishedAt:
+          type: string
+          description: ISO date string of publication time
+        thumbnail:
+          type: string
+          nullable: true
+          description: Optional thumbnail image URL
+      required:
+        - title
+        - source
+        - url
+        - publishedAt
+    StockNewsResponse:
+      type: object
+      properties:
+        ticker:
+          type: string
+        articles:
+          type: array
+          items:
+            $ref: "#/components/schemas/NewsArticle"
+      required:
+        - ticker
+        - articles
+    PricePoint:
+      type: object
+      properties:
+        date:
+          type: string
+          description: Date in YYYY-MM-DD format
+        close:
+          type: number
+          description: Closing price for the day
+      required:
+        - date
+        - close
+    StockHistory:
+      type: object
+      properties:
+        ticker:
+          type: string
+        name:
+          type: string
+        currency:
+          type: string
+        prices:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricePoint"
+      required:
+        - ticker
+        - name
+        - currency
+        - prices
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
